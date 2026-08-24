@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>National Identity & KYC Verification Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0F172A;
+      --card-bg: #1E293B;
+      --card-border: #334155;
+      --primary: #38BDF8;
+      --primary-hover: #0EA5E9;
+      --accent: #F59E0B;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      padding: 30px 20px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 800px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .header {
+      text-align: center;
+      padding-bottom: 10px;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    .header p {
+      color: var(--text-muted);
+      font-size: 13px;
+      margin-top: 4px;
+    }
+    .banner {
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      padding: 12px 16px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #FCD34D;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--primary);
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 8px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input, select, textarea {
+      background: #0B0F19;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: #FFF;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+    .avatar-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .avatar-img {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid var(--primary);
+    }
+    .btn {
+      background: var(--primary);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+    }
+    .nav-links {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .nav-links a {
+      color: var(--primary);
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav-links">
+      <a href="../index.html">← Back to Demo Hub</a>
+      <span>Scenario 1: Government KYC Portal</span>
+    </div>
+
+    <header class="header">
+      <h1>🏛️ Official Citizen KYC Verification</h1>
+      <p>Demonstrates client-side PII masking of Aadhaar, PAN, Profile Face, and Contact info.</p>
+    </header>
+
+    <div class="banner">
+      <span>🛡️</span>
+      <div><strong>Privacy Notice:</strong> This page contains highly sensitive identity data. When PrivacyLens runs, all identity numbers and biometric photos are masked client-side before communicating with any cloud model.</div>
+    </div>
+
+    <form class="card" onsubmit="event.preventDefault(); alert('KYC Verification Submitted Successfully!');">
+      <h2 class="section-title">1. Biometric Identification</h2>
+      <div class="avatar-preview-wrap">
+        <img class="avatar-img" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80" alt="Citizen Photo" id="profile-photo" />
+        <div>
+          <span style="font-size: 13px; font-weight: 600;">Aarav Rajesh Sharma</span>
+          <p style="font-size: 11px; color: var(--text-muted);">Biometric Face ID Photo (Protected under DPDP Act)</p>
+        </div>
+      </div>
+
+      <h2 class="section-title">2. Government ID Numbers</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="aadhaar-input">Aadhaar Number (12 Digits)</label>
+          <input type="text" id="aadhaar-input" name="aadhaar" value="4829 1840 9283" placeholder="XXXX XXXX XXXX" />
+        </div>
+        <div class="form-group">
+          <label for="pan-input">Permanent Account Number (PAN)</label>
+          <input type="text" id="pan-input" name="pan" value="ABCDE1234F" placeholder="ABCDE1234F" />
+        </div>
+      </div>
+
+      <h2 class="section-title">3. Personal & Contact Details</h2>
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="name-input">Full Legal Name</label>
+          <input type="text" id="name-input" name="fullname" value="Aarav Rajesh Sharma" placeholder="Your name" />
+        </div>
+        <div class="form-group">
+          <label for="dob-input">Date of Birth</label>
+          <input type="text" id="dob-input" name="dob" value="15/08/1995" placeholder="DD/MM/YYYY" />
+        </div>
+        <div class="form-group">
+          <label for="email-input">Registered Email</label>
+          <input type="email" id="email-input" name="email" value="aarav.sharma@example.gov.in" placeholder="email@domain.com" />
+        </div>
+        <div class="form-group">
+          <label for="phone-input">Mobile Number</label>
+          <input type="tel" id="phone-input" name="phone" value="+91 98765 43210" placeholder="+91 XXXXX XXXXX" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="address-input">Permanent Residential Address</label>
+        <textarea id="address-input" name="address" rows="2">Flat 402, Royal Palms, Sector 18, Cyber City, Gurugram 122002</textarea>
+      </div>
+
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <input type="checkbox" id="consent-check" checked style="width: 16px; height: 16px;" />
+        <label for="consent-check" style="text-transform: none; font-size: 11.5px; color: var(--text-muted);">I hereby grant consent to verify my credentials with the official identity repository.</label>
+      </div>
+
+      <button type="submit" id="submit-kyc-btn" class="btn">
+        <span>Verify & Complete KYC</span>
+      </button>
+    </form>
+  </div>
+</body>
+</html>

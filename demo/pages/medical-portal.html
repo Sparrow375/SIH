@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex Care Health System - Patient Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0A0F1D;
+      --card-bg: #131E36;
+      --card-border: #23345A;
+      --primary: #10B981;
+      --primary-hover: #059669;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      padding: 30px 20px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 840px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .patient-header-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      background: rgba(0,0,0,0.25);
+      padding: 14px;
+      border-radius: 8px;
+    }
+    .info-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .info-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+    .info-val {
+      font-size: 13px;
+      font-weight: 600;
+      color: #FFF;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--primary);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    th {
+      background: rgba(0,0,0,0.3);
+      color: var(--text-muted);
+      text-align: left;
+      padding: 10px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--card-border);
+    }
+    td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+    }
+    .badge-active { background: rgba(16, 185, 129, 0.2); color: #34D399; }
+    .btn {
+      background: var(--primary);
+      color: #000;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .nav-links {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .nav-links a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav-links">
+      <a href="../index.html">← Back to Demo Hub</a>
+      <span>Scenario 2: Healthcare & Medical Portal</span>
+    </div>
+
+    <header class="header">
+      <div>
+        <h1>🏥 Apex Care Health System</h1>
+        <p style="font-size: 12px; color: var(--text-muted);">Confidential Electronic Health Records (EHR / HIPAA Protected)</p>
+      </div>
+      <button class="btn" id="download-summary-btn">
+        <span>Download Summary PDF</span>
+      </button>
+    </header>
+
+    <div class="card">
+      <div class="patient-header-grid">
+        <div class="info-item">
+          <span class="info-label">Patient Name</span>
+          <span class="info-val">Priya Anand Rao</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Medical Record # (MRN)</span>
+          <span class="info-val">MRN-902841-B</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Date of Birth</span>
+          <span class="info-val">22/11/1988</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">Attending Physician</span>
+          <span class="info-val">Dr. Vikram Singhania, MD</span>
+        </div>
+      </div>
+
+      <h2 class="section-title">Clinical Diagnostic Summary</h2>
+      <p style="font-size: 13px; line-height: 1.6; color: #E2E8F0;">
+        Patient presents with chronic hypertension and seasonal respiratory allergy. Blood pressure readings stabilized at 128/82 mmHg. Routine blood panel completed at City Diagnostic Lab.
+      </p>
+
+      <h2 class="section-title">Active Prescriptions & Medication Schedule</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Medication</th>
+            <th>Dosage</th>
+            <th>Frequency</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Amlodipine Besylate</strong></td>
+            <td>5 mg</td>
+            <td>Once daily (Morning)</td>
+            <td><span class="badge badge-active">Active</span></td>
+          </tr>
+          <tr>
+            <td><strong>Montelukast Sodium</strong></td>
+            <td>10 mg</td>
+            <td>Once nightly before sleep</td>
+            <td><span class="badge badge-active">Active</span></td>
+          </tr>
+          <tr>
+            <td><strong>Vitamin D3 Supplement</strong></td>
+            <td>60,000 IU</td>
+            <td>Once weekly with food</td>
+            <td><span class="badge badge-active">Active</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div style="display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px;">
+        <button class="btn" style="background:#334155; color:#FFF;" id="view-records-tab-btn">View Lab Results</button>
+        <button class="btn" id="refill-prescriptions-btn">Request Refill</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

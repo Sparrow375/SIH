@@ -1,0 +1,52 @@
+{
+  "test_cases": [
+    {
+      "id": "TC01_VISA_CARD",
+      "text": "Please charge card 4532 0150 9283 4917 for payment",
+      "expected_type": "CREDIT_CARD",
+      "is_valid": true
+    },
+    {
+      "id": "TC02_INVALID_LUHN_CARD",
+      "text": "Card number 4532 0150 9283 4919 is fake",
+      "expected_type": "CREDIT_CARD",
+      "is_valid": false
+    },
+    {
+      "id": "TC03_AADHAAR",
+      "text": "Aadhaar number: 4829 1840 9283",
+      "expected_type": "AADHAAR",
+      "is_valid": true
+    },
+    {
+      "id": "TC04_PAN_CARD",
+      "text": "Income Tax PAN is ABCDE1234F",
+      "expected_type": "PAN_CARD",
+      "is_valid": true
+    },
+    {
+      "id": "TC05_US_SSN",
+      "text": "SSN is 123-45-6789 for tax record",
+      "expected_type": "US_SSN",
+      "is_valid": true
+    },
+    {
+      "id": "TC06_EMAIL",
+      "text": "Contact us at john.doe@enterprise.gov.in",
+      "expected_type": "EMAIL",
+      "is_valid": true
+    },
+    {
+      "id": "TC07_PHONE_IN",
+      "text": "Mobile is +91 98765 43210",
+      "expected_type": "PHONE_IN",
+      "is_valid": true
+    },
+    {
+      "id": "TC08_JWT_TOKEN",
+      "text": "Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.doNotLeakThisSignature",
+      "expected_type": "JWT_TOKEN",
+      "is_valid": true
+    }
+  ]
+}

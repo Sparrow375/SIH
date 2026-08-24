@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NovaStore - Secure Checkout</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #090E1A;
+      --card-bg: #141B2D;
+      --card-border: #283553;
+      --primary: #6366F1;
+      --primary-hover: #4F46E5;
+      --accent-red: #EF4444;
+      --text: #F8FAFC;
+      --text-muted: #94A3B8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      padding: 30px 20px;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 840px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      color: #FFF;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .checkout-layout {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 768px) {
+      .checkout-layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #FFF;
+      border-bottom: 1px solid var(--card-border);
+      padding-bottom: 8px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    input {
+      background: #090D18;
+      border: 1px solid var(--card-border);
+      border-radius: 6px;
+      color: #FFF;
+      font-family: inherit;
+      font-size: 13px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: var(--primary); }
+    .btn {
+      background: var(--primary);
+      color: #FFF;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: var(--primary-hover); }
+    .order-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .total-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 16px;
+      font-weight: 700;
+      color: #FFF;
+      margin-top: 8px;
+    }
+    .nav-links {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .nav-links a { color: var(--primary); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="nav-links">
+      <a href="../index.html">← Back to Demo Hub</a>
+      <span>Scenario 3: E-Commerce Payment & Checkout</span>
+    </div>
+
+    <header class="header">
+      <h1>🛍️ NovaStore - Secure Checkout</h1>
+      <span style="font-size: 12px; color: #10B981; font-weight: 600;">🔒 256-Bit SSL Encrypted</span>
+    </header>
+
+    <div class="checkout-layout">
+      <!-- Left Column: Payment & Address Form -->
+      <form class="card" onsubmit="event.preventDefault(); alert('Order processed securely!');">
+        <h2 class="section-title">1. Shipping & Contact</h2>
+        <div class="form-group">
+          <label for="fullname">Cardholder Full Name</label>
+          <input type="text" id="fullname" name="cardholder_name" value="Rohan Mehra" />
+        </div>
+        <div class="form-group">
+          <label for="email">Receipt Email</label>
+          <input type="email" id="email" name="receipt_email" value="rohan.mehra@techcorp.io" />
+        </div>
+        <div class="form-group">
+          <label for="address">Shipping Address</label>
+          <input type="text" id="address" name="shipping_address" value="88 Innovation Way, Tech Park, Bengaluru 560100" />
+        </div>
+
+        <h2 class="section-title">2. Payment Card Details</h2>
+        <div class="form-group">
+          <label for="cardnum">Credit / Debit Card Number (Valid Visa Luhn)</label>
+          <input type="text" id="cardnum" name="card_number" value="4532 0150 9283 4917" autocomplete="cc-number" />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="expdate">Expiration (MM/YY)</label>
+            <input type="text" id="expdate" name="exp_date" value="08/28" autocomplete="cc-exp" />
+          </div>
+          <div class="form-group">
+            <label for="cvv">CVV / Security Code</label>
+            <input type="password" id="cvv" name="cvv" value="842" autocomplete="cc-csc" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="account-pwd">Account Verification Password</label>
+          <input type="password" id="account-pwd" name="password" value="SecretPassword123!" />
+        </div>
+
+        <button type="submit" id="place-order-btn" class="btn">
+          <span>Place Order & Pay $149.00</span>
+        </button>
+      </form>
+
+      <!-- Right Column: Order Summary -->
+      <div class="card" style="height: fit-content;">
+        <h2 class="section-title">Order Summary</h2>
+        <div class="order-item">
+          <span>Vision Agent Pro License</span>
+          <strong>$129.00</strong>
+        </div>
+        <div class="order-item">
+          <span>Express Shipping</span>
+          <strong>$20.00</strong>
+        </div>
+        <div class="total-row">
+          <span>Total</span>
+          <span style="color: #6366F1;">$149.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

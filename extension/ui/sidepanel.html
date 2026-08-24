@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PrivacyLens - Vision Agent</title>
+  <link rel="stylesheet" href="sidepanel.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand-row">
+        <div class="brand-badge">
+          <div class="shield-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">PrivacyLens</h1>
+            <span class="brand-subtitle">Client-Side Vision Agent</span>
+          </div>
+        </div>
+        <div class="status-badge" id="agent-status-badge">
+          <span class="status-dot"></span>
+          <span class="status-text" id="agent-status-text">IDLE</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tab-nav">
+      <button class="tab-btn active" data-tab="agent-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        Agent
+      </button>
+      <button class="tab-btn" data-tab="preview-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+        Redaction View
+      </button>
+      <button class="tab-btn" data-tab="audit-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg>
+        PII Audit (<span id="pii-count-badge">0</span>)
+      </button>
+      <button class="tab-btn" data-tab="settings-tab">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+        HITL Controls
+      </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="app-main">
+      <!-- TAB 1: Agent & Actions -->
+      <section id="agent-tab" class="tab-pane active">
+        <!-- Task Prompt Box -->
+        <div class="task-card glass-panel">
+          <label class="section-label" for="task-input">Agent Goal / Task</label>
+          <div class="input-row">
+            <textarea id="task-input" rows="2" placeholder="e.g., Fill out the registration form, review medical records, or click checkout..."></textarea>
+          </div>
+
+          <!-- Quick Scenario Chips -->
+          <div class="chips-row">
+            <button class="chip-btn" data-prompt="Fill the demo KYC form automatically while protecting sensitive PII">📝 Fill KYC Form</button>
+            <button class="chip-btn" data-prompt="Review medical portal and summarize prescription without leaking health records">🏥 Medical Portal</button>
+            <button class="chip-btn" data-prompt="Proceed through secure checkout masking credit card and CVV">💳 Secure Checkout</button>
+          </div>
+
+          <div class="action-buttons-row">
+            <button id="start-scan-btn" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+              <span>Scan, Redact & Assist</span>
+            </button>
+            <button id="reset-session-btn" class="btn btn-secondary" title="Reset Session">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Telemetry & Performance Mini Bar -->
+        <div class="telemetry-bar glass-panel" id="telemetry-bar">
+          <div class="metric-item">
+            <span class="metric-label">PII SCAN</span>
+            <span class="metric-val" id="metric-pii-time">0 ms</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-label">REDACTION</span>
+            <span class="metric-val" id="metric-redaction-time">0 ms</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-label">SERVER VLM</span>
+            <span class="metric-val" id="metric-vlm-time">0 ms</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item highlight">
+            <span class="metric-label">TOTAL LATENCY</span>
+            <span class="metric-val highlight-val" id="metric-total-time">0 ms</span>
+          </div>
+        </div>
+
+        <!-- Action Queue Section -->
+        <div class="action-queue-section">
+          <div class="section-header-row">
+            <div class="section-title-wrap">
+              <h2 class="section-title">Action Queue</h2>
+              <span class="badge badge-accent" id="action-count-badge">0 Pending</span>
+            </div>
+            <button id="execute-all-btn" class="btn btn-sm btn-success" style="display: none;">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+              Approve All
+            </button>
+          </div>
+
+          <div id="action-list-container" class="action-list">
+            <div class="empty-state">
+              <div class="empty-icon">🛡️</div>
+              <p class="empty-text">No active task. Click "Scan, Redact & Assist" to start the privacy-preserving vision pipeline.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Execution History -->
+        <div class="history-section">
+          <h3 class="subsection-title">Execution Audit Log</h3>
+          <div id="log-list-container" class="log-list">
+            <div class="log-empty">System ready. Waiting for tasks...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Live Redacted Preview -->
+      <section id="preview-tab" class="tab-pane">
+        <div class="preview-header">
+          <div class="preview-title">
+            <span>Transmitted Context (Server View)</span>
+            <span class="badge badge-pill badge-secure">Zero-PII Transmitted</span>
+          </div>
+          <p class="preview-desc">
+            All sensitive elements have been irreversibly masked. Non-sensitive interactive elements are tagged with Set-of-Mark <span class="som-tag">[1]</span> markers.
+          </p>
+        </div>
+
+        <div class="preview-canvas-wrap glass-panel">
+          <div id="preview-placeholder" class="preview-placeholder">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+            <p>Run a scan to view the sanitized screenshot and SoM markers</p>
+          </div>
+          <img id="redacted-preview-img" class="redacted-img" alt="Redacted preview" style="display: none;" />
+        </div>
+      </section>
+
+      <!-- TAB 3: PII Audit Panel -->
+      <section id="audit-tab" class="tab-pane">
+        <div class="audit-header">
+          <h2>Detected PII Entities</h2>
+          <p>Local 4-layer detection summary. None of these values are ever transmitted to the server.</p>
+        </div>
+
+        <div class="audit-table-wrap glass-panel">
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Layer</th>
+                <th>Confidence</th>
+                <th>Redaction Method</th>
+              </tr>
+            </thead>
+            <tbody id="audit-table-body">
+              <tr>
+                <td colspan="4" class="text-center">No PII detected yet.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: HITL Permission Settings -->
+      <section id="settings-tab" class="tab-pane">
+        <div class="settings-header">
+          <h2>Human-In-The-Loop (HITL) Controls</h2>
+          <p>Configure which automated actions require explicit approval versus those permitted to execute automatically.</p>
+        </div>
+
+        <div class="settings-card glass-panel">
+          <h3 class="settings-group-title">Automated Action Permissions</h3>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Auto-Approve Scrolling</span>
+              <span class="toggle-desc">Allow the agent to scroll the viewport without confirmation</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hitl-scroll" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Auto-Approve Hovering / Waiting</span>
+              <span class="toggle-desc">Allow hovering and timing delays without prompt</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hitl-hover" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Auto-Approve Form Typing</span>
+              <span class="toggle-desc">Automatically fill sanitized text into form fields</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hitl-type">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Auto-Approve Button Clicks</span>
+              <span class="toggle-desc">Automatically click navigation and action buttons</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hitl-click">
+              <span class="slider"></span>
+            </label>
+          </div>
+
+          <div class="toggle-row">
+            <div class="toggle-info">
+              <span class="toggle-title">Auto-Approve Navigation</span>
+              <span class="toggle-desc">Allow agent to navigate to new URLs</span>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="hitl-navigate">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="settings-card glass-panel" style="margin-top: 14px;">
+          <h3 class="settings-group-title">Server VLM Backend Connection</h3>
+          <div class="input-row" style="margin-top: 8px;">
+            <label class="section-label" for="server-url-input">Server API Endpoint</label>
+            <input type="text" id="server-url-input" value="http://localhost:8000" class="text-input" />
+          </div>
+          <button id="save-server-url-btn" class="btn btn-sm btn-secondary" style="margin-top: 10px;">Save Endpoint</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>
