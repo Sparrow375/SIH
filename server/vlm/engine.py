@@ -14,22 +14,58 @@ from server.vlm.prompts import SYSTEM_PROMPT, format_user_prompt
 from server.vlm.action_parser import parse_vlm_response
 from server.vlm.mock_agent import run_mock_reasoning
 
+try:
+    from google import genai
+    from google.genai import types
+    HAS_GOOGLE_GENAI = True
+except ImportError:
+    HAS_GOOGLE_GENAI = False
+
 class VLMEngine:
     def __init__(self):
         self.provider = config.VLM_PROVIDER
+        self.gemini_client = None
+        api_key = config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
+        if HAS_GOOGLE_GENAI and api_key:
+            try:
+                self.gemini_client = genai.Client(api_key=api_key)
+            except Exception as e:
+                print(f"[VLMEngine] Failed to initialize Google GenAI client: {e}")
         print(f"[VLMEngine] Initialized with default provider: {self.provider}")
 
     def _call_gemini(self, prompt: str, image_base64: str) -> str:
-        """Call Google Gemini Multimodal REST API"""
+        """Call Google Gemini Multimodal API via official google-genai SDK"""
         api_key = config.GEMINI_API_KEY or os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise ValueError("GEMINI_API_KEY not configured")
 
         # Strip base64 prefix if present
         clean_b64 = image_base64.split(",")[-1] if "," in image_base64 else image_base64
-        
+        image_bytes = base64.b64decode(clean_b64)
+
+        if HAS_GOOGLE_GENAI:
+            if not self.gemini_client:
+                self.gemini_client = genai.Client(api_key=api_key)
+            
+            response = self.gemini_client.models.generate_content(
+                model=config.GEMINI_MODEL,
+                contents=[
+                    types.Part.from_bytes(
+                        data=image_bytes,
+                        mime_type="image/png"
+                    ),
+                    prompt
+                ],
+                config=types.GenerateContentConfig(
+                    system_instruction=SYSTEM_PROMPT,
+                    temperature=0.2,
+                    response_mime_type="application/json"
+                )
+            )
+            return response.text or ""
+
+        # Fallback to direct REST API if SDK is not present
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{config.GEMINI_MODEL}:generateContent?key={api_key}"
-        
         payload = {
             "systemInstruction": {
                 "parts": [{"text": SYSTEM_PROMPT}]
@@ -57,9 +93,7 @@ class VLMEngine:
         resp = requests.post(url, json=payload, timeout=25)
         resp.raise_for_status()
         data = resp.json()
-        
-        text = data["candidates"][0]["content"]["parts"][0]["text"]
-        return text
+        return data["candidates"][0]["content"]["parts"][0]["text"]
 
     def _call_openai(self, prompt: str, image_base64: str) -> str:
         """Call OpenAI GPT-4o Vision API"""
@@ -152,7 +186,7 @@ class VLMEngine:
             result["provider"] = used_provider
             return result
 
-        parsed = parse_vlm_response(raw_output)
+        parsed = parse_vlm_response(raw_output, dom_context=dom_context, task=task)
         parsed["provider"] = used_provider
         return parsed
 

@@ -164,7 +164,9 @@ function renderSessionState(session) {
   } else {
     actionListContainer.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">🛡️</div>
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
         <p class="empty-text">No active actions. Click "Scan, Redact & Assist" above.</p>
       </div>
     `;
@@ -175,7 +177,9 @@ function renderSessionState(session) {
   if (logs.length > 0) {
     logListContainer.innerHTML = logs.map((l) => `
       <div class="log-item ${l.type === 'SUCCESS' ? 'success' : 'error'}">
-        [${new Date(l.timestamp).toLocaleTimeString()}] ${l.type === 'SUCCESS' ? '✓' : '✗'} ${l.description || l.message || l.error}
+        <span class="log-time">[${new Date(l.timestamp).toLocaleTimeString()}]</span>
+        <span class="log-badge ${l.type === 'SUCCESS' ? 'log-success' : 'log-error'}">${l.type === 'SUCCESS' ? 'SUCCESS' : 'ERROR'}</span>
+        <span class="log-text">${l.description || l.message || l.error}</span>
       </div>
     `).join('');
   } else {

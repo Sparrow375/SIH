@@ -4,50 +4,33 @@
  * Set-of-Mark (SoM) annotations on client-side Canvas before any network dispatch.
  */
 
-export interface RedactionTarget {
-  id: string;
-  type: string;
-  category: string;
-  severity: string;
-  bbox: { x: number; y: number; width: number; height: number };
-  badgeText: string;
-  badgeColor?: string;
-  method?: 'SOLID_BADGE' | 'BLUR' | 'PIXELATE';
-}
-
-export interface SoMElement {
-  id: number;
-  selector: string;
-  tagName: string;
-  role: string;
-  name: string;
-  type?: string;
-  bbox: { x: number; y: number; width: number; height: number };
-  isInteractive: boolean;
-}
-
-export class RedactionEngine {
-  private canvas: HTMLCanvasElement;
-  private ctx: CanvasRenderingContext2D;
-
+class RedactionEngine {
   constructor(width = 1920, height = 1080) {
     if (typeof document !== 'undefined') {
       this.canvas = document.createElement('canvas');
       this.canvas.width = width;
       this.canvas.height = height;
-      this.ctx = this.canvas.getContext('2d', { willReadFrequently: true })!;
+      this.ctx = this.canvas.getContext('2d', { willReadFrequently: true });
     } else {
       // In offscreen / worker context
       const offscreen = new OffscreenCanvas(width, height);
-      this.canvas = offscreen as unknown as HTMLCanvasElement;
-      this.ctx = offscreen.getContext('2d', { willReadFrequently: true }) as unknown as CanvasRenderingContext2D;
+      this.canvas = offscreen;
+      this.ctx = offscreen.getContext('2d', { willReadFrequently: true });
     }
+  }
+
+  get width() {
+    return this.canvas.width;
+  }
+
+  get height() {
+    return this.canvas.height;
   }
 
   /**
    * Resize canvas if image dimensions differ
    */
-  public resize(width: number, height: number): void {
+  resize(width, height) {
     this.canvas.width = width;
     this.canvas.height = height;
   }
@@ -55,9 +38,7 @@ export class RedactionEngine {
   /**
    * Loads image or image bitmap onto canvas
    */
-  public async drawImageSource(
-    imageSource: CanvasImageSource | ImageBitmap | HTMLImageElement | string
-  ): Promise<void> {
+  async drawImageSource(imageSource) {
     if (typeof imageSource === 'string') {
       const img = new Image();
       await new Promise((resolve, reject) => {
@@ -68,7 +49,7 @@ export class RedactionEngine {
       this.resize(img.width, img.height);
       this.ctx.drawImage(img, 0, 0);
     } else {
-      const src = imageSource as any;
+      const src = imageSource;
       const w = src.width || src.videoWidth || this.canvas.width;
       const h = src.height || src.videoHeight || this.canvas.height;
       this.resize(w, h);
@@ -79,7 +60,7 @@ export class RedactionEngine {
   /**
    * Applies Gaussian/mosaic pixelation directly to a region
    */
-  public applyPixelation(x: number, y: number, width: number, height: number, blockSize = 16): void {
+  applyPixelation(x, y, width, height, blockSize = 16) {
     const rx = Math.max(0, Math.floor(x));
     const ry = Math.max(0, Math.floor(y));
     const rw = Math.min(this.canvas.width - rx, Math.ceil(width));
@@ -132,9 +113,7 @@ export class RedactionEngine {
   /**
    * Applies solid badge redaction (Permanent pixel overwrite with label)
    */
-  public applySolidBadgeRedaction(
-    target: RedactionTarget
-  ): void {
+  applySolidBadgeRedaction(target) {
     const { x, y, width, height } = target.bbox;
     const rx = Math.max(0, Math.floor(x));
     const ry = Math.max(0, Math.floor(y));
@@ -190,7 +169,7 @@ export class RedactionEngine {
    * Renders Set-of-Mark (SoM) interactive element markers
    * Numbered neon badges [1], [2], [3] placed at the top-left of interactive elements
    */
-  public applySetOfMarks(elements: SoMElement[]): void {
+  applySetOfMarks(elements) {
     if (!elements || elements.length === 0) return;
 
     this.ctx.save();
@@ -237,10 +216,7 @@ export class RedactionEngine {
   /**
    * Executes the full redaction and annotation pipeline on the canvas
    */
-  public process(
-    redactionTargets: RedactionTarget[],
-    somElements: SoMElement[] = []
-  ): void {
+  process(redactionTargets = [], somElements = []) {
     // 1. Apply Redactions
     for (const target of redactionTargets) {
       if (target.type === 'FACE' || target.method === 'PIXELATE') {
@@ -263,23 +239,23 @@ export class RedactionEngine {
   /**
    * Exports sanitized canvas to lossless PNG base64 string
    */
-  public toDataURL(): string {
+  toDataURL() {
     return this.canvas.toDataURL('image/png');
   }
 
   /**
    * Exports sanitized canvas to PNG Blob
    */
-  public async toBlob(): Promise<Blob> {
-    if ((this.canvas as any).convertToBlob) {
-      return (this.canvas as any).convertToBlob({ type: 'image/png' });
+  async toBlob() {
+    if (this.canvas.convertToBlob) {
+      return this.canvas.convertToBlob({ type: 'image/png' });
     }
-    return new Promise<Blob>((resolve) => {
-      (this.canvas as HTMLCanvasElement).toBlob((blob) => resolve(blob!), 'image/png');
+    return new Promise((resolve) => {
+      this.canvas.toBlob((blob) => resolve(blob), 'image/png');
     });
   }
 
-  private drawRoundedRect(x: number, y: number, w: number, h: number, r: number): void {
+  drawRoundedRect(x, y, w, h, r) {
     this.ctx.beginPath();
     this.ctx.moveTo(x + r, y);
     this.ctx.lineTo(x + w - r, y);
@@ -292,4 +268,8 @@ export class RedactionEngine {
     this.ctx.quadraticCurveTo(x, y, x + r, y);
     this.ctx.closePath();
   }
+}
+
+if (typeof window !== 'undefined') {
+  window.RedactionEngine = RedactionEngine;
 }

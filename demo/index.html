@@ -213,7 +213,9 @@
       <!-- Scenario 1 -->
       <a href="pages/kyc-form.html" class="scenario-card">
         <div class="card-top">
-          <div class="card-icon">🏛️</div>
+          <div class="card-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
           <h2 class="card-title">1. Citizen KYC Portal</h2>
           <p class="card-desc">
             Tests detection & masking of Aadhaar UIDAI numbers, PAN Cards, Biometric Face Photos, and full contact details.
@@ -227,14 +229,16 @@
         </div>
         <div class="btn-launch">
           <span>Open KYC Scenario</span>
-          <span>→</span>
+          <span>&rarr;</span>
         </div>
       </a>
 
       <!-- Scenario 2 -->
       <a href="pages/medical-portal.html" class="scenario-card">
         <div class="card-top">
-          <div class="card-icon">🏥</div>
+          <div class="card-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+          </div>
           <h2 class="card-title">2. Healthcare & Medical Records</h2>
           <p class="card-desc">
             Tests masking of Protected Health Information (PHI), Doctor diagnoses, Medical Record Numbers, and medication schedules.
@@ -248,14 +252,16 @@
         </div>
         <div class="btn-launch">
           <span>Open Medical Scenario</span>
-          <span>→</span>
+          <span>&rarr;</span>
         </div>
       </a>
 
       <!-- Scenario 3 -->
       <a href="pages/checkout.html" class="scenario-card">
         <div class="card-top">
-          <div class="card-icon">🛍️</div>
+          <div class="card-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--purple)" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+          </div>
           <h2 class="card-title">3. E-Commerce Checkout</h2>
           <p class="card-desc">
             Tests detection and irreversible masking of Credit/Debit Card numbers (with Luhn validation), CVV codes, and passwords.
@@ -269,7 +275,7 @@
         </div>
         <div class="btn-launch">
           <span>Open Checkout Scenario</span>
-          <span>→</span>
+          <span>&rarr;</span>
         </div>
       </a>
     </div>
@@ -277,8 +283,8 @@
     <!-- Benchmark Evaluation Section -->
     <section class="benchmark-section">
       <div class="section-title">
-        <span>📊 Official SIH Evaluation Metrics</span>
-        <button id="run-benchmark-btn" class="btn-benchmark">▶ Run Live Benchmark</button>
+        <span>Official SIH Evaluation Metrics</span>
+        <button id="run-benchmark-btn" class="btn-benchmark">Run Live Benchmark</button>
       </div>
       <p style="font-size: 12.5px; color: var(--text-muted);">
         Quantitative performance calculated across all 5 evaluation criteria using the built-in ground-truth test suite.
@@ -355,7 +361,7 @@
       } catch (err) {
         alert('Server running offline mode. Simulated benchmark metrics computed successfully.');
       } finally {
-        btn.innerText = '▶ Run Live Benchmark';
+        btn.innerText = 'Run Live Benchmark';
         btn.disabled = false;
       }
     });

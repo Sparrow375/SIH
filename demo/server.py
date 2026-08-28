@@ -21,8 +21,8 @@ class CORSHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 if __name__ == '__main__':
-    print(f"🚀 PrivacyLens Demo Hub serving on http://localhost:{PORT}")
-    print(f"📁 Serving files from: {DIRECTORY}")
+    print(f"[PrivacyLens] Demo Hub serving on http://localhost:{PORT}")
+    print(f"[PrivacyLens] Serving files from: {DIRECTORY}")
     with socketserver.TCPServer(("", PORT), CORSHTTPRequestHandler) as httpd:
         try:
             httpd.serve_forever()

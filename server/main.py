@@ -43,5 +43,5 @@ async def root():
 
 if __name__ == "__main__":
     import uvicorn
-    print(f"🚀 Starting PrivacyLens VLM Server on http://{config.HOST}:{config.PORT}")
+    print(f"[PrivacyLens] Starting VLM Server on http://{config.HOST}:{config.PORT}")
     uvicorn.run("server.main:app", host=config.HOST, port=config.PORT, reload=True)

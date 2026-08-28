@@ -6,38 +6,10 @@
 
 import { PII_PATTERNS, SENSITIVE_INPUT_KEYWORDS, SENSITIVE_AUTOCOMPLETE_VALUES } from '../privacy/pii-patterns.js';
 
-export interface ScannedPIIResult {
-  layer1: Array<{
-    id: string;
-    type: string;
-    category: string;
-    severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
-    confidence: number;
-    layer: 'LAYER_1_DOM';
-    bbox: { x: number; y: number; width: number; height: number };
-    badgeText: string;
-    badgeColor: string;
-    elementSelector: string;
-  }>;
-  layer2: Array<{
-    id: string;
-    type: string;
-    category: string;
-    severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
-    confidence: number;
-    layer: 'LAYER_2_REGEX';
-    bbox: { x: number; y: number; width: number; height: number };
-    badgeText: string;
-    badgeColor: string;
-    previewMasked: string;
-  }>;
-  scanTimeMs: number;
-}
-
 /**
  * Checks if an HTML element is visible in the viewport
  */
-function isElementVisible(el: HTMLElement): boolean {
+function isElementVisible(el) {
   if (!el || !el.getBoundingClientRect) return false;
   const style = window.getComputedStyle(el);
   if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') {
@@ -58,12 +30,12 @@ function isElementVisible(el: HTMLElement): boolean {
 /**
  * Computes CSS selector for an element
  */
-function getUniqueSelector(el: HTMLElement): string {
+function getUniqueSelector(el) {
   if (el.id) return `#${CSS.escape(el.id)}`;
-  if (el.getAttribute('name')) return `${el.tagName.toLowerCase()}[name="${CSS.escape(el.getAttribute('name')!)}"]`;
+  if (el.getAttribute('name')) return `${el.tagName.toLowerCase()}[name="${CSS.escape(el.getAttribute('name'))}"]`;
   
-  let path: string[] = [];
-  let current: HTMLElement | null = el;
+  let path = [];
+  let current = el;
   while (current && current.nodeType === Node.ELEMENT_NODE && current !== document.body) {
     let selector = current.tagName.toLowerCase();
     if (current.className && typeof current.className === 'string') {
@@ -81,12 +53,12 @@ function getUniqueSelector(el: HTMLElement): string {
 /**
  * Layer 1: Fast DOM Semantic Attribute Scanner (<1ms)
  */
-export function scanLayer1DOM(): ScannedPIIResult['layer1'] {
-  const results: ScannedPIIResult['layer1'] = [];
+export function scanLayer1DOM() {
+  const results = [];
   let idCounter = 1;
 
   // 1. Check all input, textarea, and select elements
-  const formElements = Array.from(document.querySelectorAll<HTMLElement>(
+  const formElements = Array.from(document.querySelectorAll(
     'input, textarea, select, [contenteditable="true"], [data-sensitive="true"]'
   ));
 
@@ -103,10 +75,10 @@ export function scanLayer1DOM(): ScannedPIIResult['layer1'] {
     const ariaLabel = (el.getAttribute('aria-label') || '').toLowerCase();
     const isExplicitSensitive = el.getAttribute('data-sensitive') === 'true';
 
-    let detectedType: string | null = null;
+    let detectedType = null;
     let badgeColor = '#EF4444';
     let badgeText = 'SENSITIVE';
-    let severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW' = 'HIGH';
+    let severity = 'HIGH';
     let category = 'CREDENTIALS';
 
     if (type === 'password' || isExplicitSensitive) {
@@ -164,8 +136,8 @@ export function scanLayer1DOM(): ScannedPIIResult['layer1'] {
 /**
  * Layer 2: Regex text node scanning with Range bounding box mapping (~5-15ms)
  */
-export function scanLayer2Regex(): ScannedPIIResult['layer2'] {
-  const results: ScannedPIIResult['layer2'] = [];
+export function scanLayer2Regex() {
+  const results = [];
   let idCounter = 1;
 
   // Walk text nodes in the visible document body
@@ -188,7 +160,7 @@ export function scanLayer2Regex(): ScannedPIIResult['layer2'] {
     }
   );
 
-  let currentNode: Node | null = walker.nextNode();
+  let currentNode = walker.nextNode();
 
   while (currentNode) {
     const text = currentNode.textContent || '';
@@ -196,7 +168,7 @@ export function scanLayer2Regex(): ScannedPIIResult['layer2'] {
 
     for (const pattern of PII_PATTERNS) {
       pattern.regex.lastIndex = 0;
-      let match: RegExpExecArray | null;
+      let match;
 
       while ((match = pattern.regex.exec(text)) !== null) {
         const matchText = match[0];
@@ -225,7 +197,7 @@ export function scanLayer2Regex(): ScannedPIIResult['layer2'] {
               id: `L2_${idCounter++}_${pattern.type}`,
               type: pattern.type,
               category: pattern.category,
-              severity: pattern.severity as any,
+              severity: pattern.severity,
               confidence: pattern.validator ? 0.98 : 0.88,
               layer: 'LAYER_2_REGEX',
               bbox: {
@@ -247,7 +219,7 @@ export function scanLayer2Regex(): ScannedPIIResult['layer2'] {
               id: `L2_${idCounter++}_${pattern.type}`,
               type: pattern.type,
               category: pattern.category,
-              severity: pattern.severity as any,
+              severity: pattern.severity,
               confidence: 0.80,
               layer: 'LAYER_2_REGEX',
               bbox: {
@@ -274,7 +246,7 @@ export function scanLayer2Regex(): ScannedPIIResult['layer2'] {
 /**
  * Executes full Client-Side DOM PII Scan (Layers 1 & 2)
  */
-export function runDOMPIIScan(): ScannedPIIResult {
+export function runDOMPIIScan() {
   const t0 = performance.now();
   const layer1 = scanLayer1DOM();
   const layer2 = scanLayer2Regex();

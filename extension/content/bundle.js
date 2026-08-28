@@ -284,10 +284,37 @@
     return results;
   }
 
+  // Helper to find associated label or question title (works on Google Forms, Material, React, SPAs)
+  function findAssociatedLabel(el) {
+    if (el.getAttribute('aria-label')) return el.getAttribute('aria-label').trim();
+    if (el.id) {
+      const lbl = document.querySelector(`label[for="${CSS.escape(el.id)}"]`);
+      if (lbl && lbl.innerText.trim()) return lbl.innerText.trim();
+    }
+    if (el.getAttribute('aria-labelledby')) {
+      const ids = el.getAttribute('aria-labelledby').split(/\s+/);
+      const texts = ids.map(id => document.getElementById(id)?.innerText?.trim()).filter(Boolean);
+      if (texts.length > 0) return texts.join(' ');
+    }
+
+    // Check parent card / container for question title / heading (Google Forms / SPAs)
+    let parent = el.parentElement;
+    for (let depth = 0; depth < 6 && parent; depth++) {
+      const heading = parent.querySelector('[role="heading"], label, .exportItemTitle, h1, h2, h3, h4, legend, .title');
+      if (heading && heading !== el) {
+        const ht = heading.innerText?.trim();
+        if (ht) return ht.replace(/\s+/g, ' ');
+      }
+      parent = parent.parentElement;
+    }
+
+    return el.getAttribute('name') || el.getAttribute('placeholder') || el.getAttribute('id') || '';
+  }
+
   // --- 3. DOM CONTEXT EXTRACTOR & SET-OF-MARK (SoM) MAPPER ---
   function extractDOMContext() {
     const rawElements = Array.from(document.querySelectorAll(
-      'button, input, textarea, select, a[href], [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])'
+      'button, input, textarea, select, a[href], [role="button"], [role="link"], [role="checkbox"], [role="radio"], [tabindex]:not([tabindex="-1"])'
     ));
 
     const elements = [];
@@ -295,21 +322,25 @@
 
     rawElements.forEach((el) => {
       if (!isElementVisible(el)) return;
+      const somId = counter++;
+      // Stamp unique attribute directly onto DOM element for 100% reliable action execution
+      el.setAttribute('data-privacylens-id', String(somId));
+
       const rect = el.getBoundingClientRect();
       const tag = el.tagName.toLowerCase();
       const type = el.getAttribute('type') || undefined;
-      const name = el.getAttribute('name') || el.getAttribute('id') || '';
-      const text = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 50);
+      const semanticName = findAssociatedLabel(el);
+      const text = (el.innerText || el.textContent || el.getAttribute('aria-label') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
 
       elements.push({
-        id: counter++,
+        id: somId,
         tagName: tag,
         type,
         role: el.getAttribute('role') || (tag === 'button' ? 'button' : tag === 'a' ? 'link' : tag === 'input' ? 'input' : 'generic'),
-        name,
+        name: semanticName,
         text,
         placeholder: el.getAttribute('placeholder') || undefined,
-        selector: getUniqueSelector(el),
+        selector: `[data-privacylens-id="${somId}"]`,
         isInteractive: !el.hasAttribute('disabled'),
         bbox: {
           x: Math.round(rect.left + window.scrollX),
@@ -355,7 +386,10 @@
     return highlightOverlay;
   }
 
-  async function highlightTarget(el, duration = 800) {
+  async function highlightTarget(el, duration = 500) {
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+
     const overlay = getHighlightOverlay();
     const rect = el.getBoundingClientRect();
     overlay.style.left = `${rect.left + window.scrollX - 4}px`;
@@ -364,10 +398,6 @@
     overlay.style.height = `${rect.height + 8}px`;
     overlay.style.opacity = '1';
 
-    if (rect.top < 0 || rect.bottom > window.innerHeight) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-
     await new Promise((r) => setTimeout(r, duration));
     overlay.style.opacity = '0';
   }
@@ -375,50 +405,134 @@
   let domMap = [];
 
   function findTarget(cmd) {
-    if (cmd.targetId && domMap) {
-      const match = domMap.find(e => e.id === cmd.targetId);
-      if (match && match.selector) {
-        try {
-          const el = document.querySelector(match.selector);
-          if (el) return el;
-        } catch (e) {}
-      }
+    if (!cmd) return null;
+
+    // 1. Try finding by direct data-privacylens-id stamped attribute
+    if (cmd.targetId) {
+      const byAttr = document.querySelector(`[data-privacylens-id="${cmd.targetId}"]`);
+      if (byAttr) return byAttr;
     }
+
+    // 2. Try direct targetSelector
     if (cmd.targetSelector) {
       try {
         const el = document.querySelector(cmd.targetSelector);
         if (el) return el;
       } catch (e) {}
     }
+
+    // 3. Fallback scan across all interactive form and button elements
+    const desc = (cmd.description || '').toLowerCase();
+    const allCandidates = Array.from(document.querySelectorAll('button, input, textarea, select, a, [role="button"], [role="link"], [role="checkbox"]'));
+
+    for (const el of allCandidates) {
+      const text = (el.innerText || el.textContent || el.getAttribute('name') || el.getAttribute('placeholder') || el.getAttribute('aria-label') || '').toLowerCase();
+      if (text && desc && (desc.includes(text) || text.includes(desc))) {
+        return el;
+      }
+    }
+
     return null;
   }
 
+  function performScroll(amount = 450, direction = 'down') {
+    let topDelta = direction === 'up' ? -amount : amount;
+    if (direction === 'top') topDelta = -window.scrollY;
+    if (direction === 'bottom') topDelta = document.body.scrollHeight;
+
+    // 1. Scroll window
+    window.scrollBy({ top: topDelta, behavior: 'smooth' });
+
+    // 2. Scroll document root & body
+    if (document.documentElement) document.documentElement.scrollBy({ top: topDelta, behavior: 'smooth' });
+    if (document.body) document.body.scrollBy({ top: topDelta, behavior: 'smooth' });
+
+    // 3. Scroll all nested scrollable containers (Google Forms, SPAs, Material)
+    const scrollables = Array.from(document.querySelectorAll('div, main, section, form, [role="main"]')).filter(el => {
+      const style = window.getComputedStyle(el);
+      return (style.overflowY === 'auto' || style.overflowY === 'scroll') && (el.scrollHeight > el.clientHeight + 10);
+    });
+    scrollables.forEach(s => s.scrollBy({ top: topDelta, behavior: 'smooth' }));
+  }
+
   async function executeCommand(cmd) {
+    if (!cmd) return { success: false, error: 'Empty command' };
     const t0 = Date.now();
     try {
       if (cmd.action === 'click') {
         const target = findTarget(cmd);
-        if (!target) return { success: false, action: 'click', error: 'Target not found' };
-        await highlightTarget(target, 500);
+        if (!target) return { success: false, action: 'click', error: 'Target element not found' };
+        await highlightTarget(target, 400);
+
+        if (target.type === 'checkbox' || target.type === 'radio' || target.getAttribute('role') === 'checkbox') {
+          target.checked = !target.checked;
+          target.dispatchEvent(new Event('change', { bubbles: true }));
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+
+        target.focus();
         target.click();
-        return { success: true, action: 'click', message: `Clicked ${target.tagName}` };
+        return { success: true, action: 'click', message: `Clicked ${target.tagName.toLowerCase()}` };
       } else if (cmd.action === 'type') {
         const target = findTarget(cmd);
         if (!target) return { success: false, action: 'type', error: 'Input target not found' };
-        await highlightTarget(target, 400);
+        await highlightTarget(target, 350);
+
         target.focus();
-        target.value = cmd.text || '';
+        target.click();
+
+        // 1. Select existing text if any
+        if (typeof target.select === 'function') {
+          try { target.select(); } catch (e) {}
+        }
+
+        // 2. Try native execCommand insertText (Google Forms / contenteditable)
+        const textToInsert = cmd.text || '';
+        try {
+          document.execCommand('insertText', false, textToInsert);
+        } catch (e) {}
+
+        // 3. Fallback with Prototype property setter if value not changed
+        if (target.value !== textToInsert) {
+          const prototype = Object.getPrototypeOf(target);
+          const valueSetter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+          if (valueSetter) {
+            valueSetter.call(target, textToInsert);
+          } else {
+            target.value = textToInsert;
+          }
+        }
+
+        // 4. React value tracker sync
+        if (target._valueTracker) {
+          target._valueTracker.setValue('');
+        }
+
+        // 5. Fire event suite
+        target.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: textToInsert }));
+        target.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, inputType: 'insertText', data: textToInsert }));
         target.dispatchEvent(new Event('input', { bubbles: true }));
         target.dispatchEvent(new Event('change', { bubbles: true }));
-        return { success: true, action: 'type', message: `Typed "${cmd.text}"` };
+        target.dispatchEvent(new Event('blur', { bubbles: true }));
+
+        return { success: true, action: 'type', message: `Typed "${textToInsert}"` };
       } else if (cmd.action === 'scroll') {
-        const amount = cmd.amount || 400;
-        window.scrollBy({ top: cmd.direction === 'up' ? -amount : amount, behavior: 'smooth' });
-        await new Promise((r) => setTimeout(r, 400));
-        return { success: true, action: 'scroll', message: `Scrolled ${cmd.direction || 'down'}` };
+        const amount = cmd.amount || 450;
+        performScroll(amount, cmd.direction || 'down');
+        await new Promise((r) => setTimeout(r, 450));
+        return { success: true, action: 'scroll', message: `Scrolled ${cmd.direction || 'down'} ${amount}px` };
       } else if (cmd.action === 'wait') {
         await new Promise((r) => setTimeout(r, cmd.amount || 800));
         return { success: true, action: 'wait', message: 'Waited' };
+      } else if (cmd.action === 'select') {
+        const target = findTarget(cmd);
+        if (!target || target.tagName.toLowerCase() !== 'select') {
+          return { success: false, action: 'select', error: 'Select element not found' };
+        }
+        await highlightTarget(target, 400);
+        target.value = cmd.value || cmd.text || '';
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+        return { success: true, action: 'select', message: `Selected ${target.value}` };
       }
       return { success: false, action: cmd.action, error: 'Unsupported action' };
     } catch (err) {

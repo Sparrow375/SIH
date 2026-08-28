@@ -490,12 +490,47 @@ body {
 }
 
 .log-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   color: var(--text-secondary);
+  font-size: 10.5px;
+  line-height: 1.4;
 }
 
-.log-item.success { color: var(--accent-emerald); }
-.log-item.error { color: var(--accent-rose); }
-.log-empty { color: var(--text-muted); text-align: center; }
+.log-time {
+  color: var(--text-muted);
+  font-size: 9.5px;
+  flex-shrink: 0;
+}
+
+.log-badge {
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 3px;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.log-badge.log-success {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent-emerald);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.log-badge.log-error {
+  background: rgba(239, 68, 68, 0.15);
+  color: var(--accent-rose);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.log-text {
+  color: var(--text-primary);
+  word-break: break-word;
+}
+
+.log-empty { color: var(--text-muted); text-align: center; font-size: 11px; padding: 6px; }
 
 /* Empty States */
 .empty-state {

@@ -5,33 +5,12 @@
  * and error handling.
  */
 
-export interface ActionCommand {
-  action: 'click' | 'type' | 'scroll' | 'select' | 'hover' | 'wait' | 'navigate';
-  targetId?: number; // SoM ID
-  targetSelector?: string;
-  text?: string;
-  value?: string;
-  direction?: 'up' | 'down' | 'top' | 'bottom';
-  amount?: number;
-  url?: string;
-  description?: string;
-}
-
-export interface ExecutionResult {
-  success: boolean;
-  action: string;
-  target?: string;
-  message?: string;
-  error?: string;
-  timestamp: number;
-}
-
-let highlightOverlay: HTMLDivElement | null = null;
+let highlightOverlay = null;
 
 /**
  * Creates or gets the glowing visual feedback highlight element
  */
-function getHighlightOverlay(): HTMLDivElement {
+function getHighlightOverlay() {
   if (!highlightOverlay || !document.body.contains(highlightOverlay)) {
     highlightOverlay = document.createElement('div');
     highlightOverlay.id = 'privacylens-action-halo';
@@ -51,7 +30,10 @@ function getHighlightOverlay(): HTMLDivElement {
 /**
  * Highlights a target DOM element with a pulsating glow
  */
-export async function highlightElement(el: HTMLElement, durationMs = 1200): Promise<void> {
+export async function highlightElement(el, durationMs = 600) {
+  if (!el) return;
+  el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+
   const overlay = getHighlightOverlay();
   const rect = el.getBoundingClientRect();
 
@@ -61,51 +43,48 @@ export async function highlightElement(el: HTMLElement, durationMs = 1200): Prom
   overlay.style.height = `${rect.height + 8}px`;
   overlay.style.opacity = '1';
 
-  // Smooth scroll into view if out of viewport
-  if (rect.top < 0 || rect.bottom > window.innerHeight) {
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }
-
   await new Promise((r) => setTimeout(r, durationMs));
   overlay.style.opacity = '0';
 }
 
 /**
- * Finds target element by SoM ID or CSS Selector
+ * Finds target element by SoM ID, Unique Attribute, or CSS Selector
  */
-export function findTargetElement(cmd: ActionCommand, domElementsMap?: Array<{ id: number; selector: string }>): HTMLElement | null {
-  // 1. Try finding by SoM ID
+export function findTargetElement(cmd, domElementsMap) {
+  if (!cmd) return null;
+
+  // 1. Try finding by direct data-privacylens-id stamped attribute
+  if (cmd.targetId) {
+    const byAttr = document.querySelector(`[data-privacylens-id="${cmd.targetId}"]`);
+    if (byAttr) return byAttr;
+  }
+
+  // 2. Try lookup in domElementsMap cached selectors
   if (cmd.targetId && domElementsMap) {
     const matched = domElementsMap.find(e => e.id === cmd.targetId);
     if (matched && matched.selector) {
       try {
-        const el = document.querySelector<HTMLElement>(matched.selector);
+        const el = document.querySelector(matched.selector);
         if (el) return el;
-      } catch (e) {
-        console.warn('[ActionExecutor] Failed selector lookup for SoM ID:', cmd.targetId, e);
-      }
+      } catch (e) {}
     }
   }
 
-  // 2. Try direct targetSelector
+  // 3. Try direct targetSelector
   if (cmd.targetSelector) {
     try {
-      const el = document.querySelector<HTMLElement>(cmd.targetSelector);
+      const el = document.querySelector(cmd.targetSelector);
       if (el) return el;
-    } catch (e) {
-      console.warn('[ActionExecutor] Invalid selector:', cmd.targetSelector);
-    }
+    } catch (e) {}
   }
 
-  // 3. Try fallback text search for buttons/links
-  if (cmd.description) {
-    const buttons = Array.from(document.querySelectorAll<HTMLElement>('button, a, input[type="button"], input[type="submit"]'));
-    const descLower = cmd.description.toLowerCase();
-    for (const b of buttons) {
-      const text = (b.innerText || b.getAttribute('value') || '').toLowerCase().trim();
-      if (text && (descLower.includes(text) || text.includes(descLower))) {
-        return b;
-      }
+  // 4. Fallback search by semantic description
+  const desc = (cmd.description || '').toLowerCase();
+  const candidates = Array.from(document.querySelectorAll('button, input, textarea, select, [role="button"], a'));
+  for (const el of candidates) {
+    const text = (el.innerText || el.textContent || el.getAttribute('name') || el.getAttribute('placeholder') || el.getAttribute('aria-label') || '').toLowerCase();
+    if (text && desc && (desc.includes(text) || text.includes(desc))) {
+      return el;
     }
   }
 
@@ -115,8 +94,8 @@ export function findTargetElement(cmd: ActionCommand, domElementsMap?: Array<{ i
 /**
  * Dispatches realistic mouse click event sequence
  */
-async function simulateClick(el: HTMLElement): Promise<void> {
-  await highlightElement(el, 600);
+async function simulateClick(el) {
+  await highlightElement(el, 400);
 
   const rect = el.getBoundingClientRect();
   const clientX = rect.left + rect.width / 2;
@@ -130,6 +109,12 @@ async function simulateClick(el: HTMLElement): Promise<void> {
     clientY
   };
 
+  if (el.type === 'checkbox' || el.type === 'radio' || el.getAttribute('role') === 'checkbox') {
+    el.checked = !el.checked;
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
   el.dispatchEvent(new PointerEvent('pointerdown', eventOpts));
   el.dispatchEvent(new MouseEvent('mousedown', eventOpts));
   el.focus();
@@ -137,48 +122,83 @@ async function simulateClick(el: HTMLElement): Promise<void> {
   el.dispatchEvent(new MouseEvent('mouseup', eventOpts));
   el.dispatchEvent(new MouseEvent('click', eventOpts));
 
-  if (typeof (el as any).click === 'function') {
-    (el as any).click();
+  if (typeof el.click === 'function') {
+    el.click();
   }
 }
 
 /**
- * Types text into input/textarea field with input/change events
+ * Types text into input/textarea field with deep framework compatibility
+ * (Works with Google Forms, React, Vue, Angular, Material Design, and Vanilla DOM)
  */
-async function simulateType(el: HTMLElement, text: string): Promise<void> {
-  await highlightElement(el, 500);
+async function simulateType(el, text) {
+  await highlightElement(el, 400);
 
   el.focus();
-  const inputEl = el as HTMLInputElement | HTMLTextAreaElement;
+  el.click();
 
-  if ('value' in inputEl) {
-    // Set value and trigger native value tracker (for React 16+)
-    const lastValue = inputEl.value;
-    inputEl.value = text;
-    const event = new Event('input', { bubbles: true });
-    (event as any).simulated = true;
-
-    // React-specific value tracker setter
-    const tracker = (inputEl as any)._valueTracker;
-    if (tracker) {
-      tracker.setValue(lastValue);
-    }
-
-    inputEl.dispatchEvent(event);
-    inputEl.dispatchEvent(new Event('change', { bubbles: true }));
-  } else if (el.isContentEditable) {
-    el.innerText = text;
-    el.dispatchEvent(new Event('input', { bubbles: true }));
+  // 1. Select existing text if any
+  if (typeof el.select === 'function') {
+    try { el.select(); } catch (e) {}
   }
+
+  // 2. Try native execCommand insertText (natively updates Google Forms & contenteditable)
+  let insertedViaExec = false;
+  try {
+    insertedViaExec = document.execCommand('insertText', false, text);
+  } catch (e) {}
+
+  // 3. If execCommand didn't change value, use Prototype property setter
+  if (el.value !== text) {
+    const prototype = Object.getPrototypeOf(el);
+    const valueSetter = Object.getOwnPropertyDescriptor(prototype, 'value')?.set;
+    if (valueSetter) {
+      valueSetter.call(el, text);
+    } else {
+      el.value = text;
+    }
+  }
+
+  // 4. React value tracker sync
+  if (el._valueTracker) {
+    el._valueTracker.setValue('');
+  }
+
+  // 5. Fire full input event suite
+  el.dispatchEvent(new InputEvent('beforeinput', { bubbles: true, cancelable: true, inputType: 'insertText', data: text }));
+  el.dispatchEvent(new InputEvent('input', { bubbles: true, cancelable: true, inputType: 'insertText', data: text }));
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  el.dispatchEvent(new Event('blur', { bubbles: true }));
+}
+
+/**
+ * Deep container scrolling across window and inner scrollable elements
+ */
+function performScroll(amount = 450, direction = 'down') {
+  let topDelta = direction === 'up' ? -amount : amount;
+  if (direction === 'top') topDelta = -window.scrollY;
+  if (direction === 'bottom') topDelta = document.body.scrollHeight;
+
+  // 1. Scroll window
+  window.scrollBy({ top: topDelta, behavior: 'smooth' });
+
+  // 2. Scroll document root & body
+  if (document.documentElement) document.documentElement.scrollBy({ top: topDelta, behavior: 'smooth' });
+  if (document.body) document.body.scrollBy({ top: topDelta, behavior: 'smooth' });
+
+  // 3. Scroll all nested scrollable containers (Google Forms, SPAs, Material)
+  const scrollables = Array.from(document.querySelectorAll('div, main, section, form, [role="main"]')).filter(el => {
+    const style = window.getComputedStyle(el);
+    return (style.overflowY === 'auto' || style.overflowY === 'scroll') && (el.scrollHeight > el.clientHeight + 10);
+  });
+  scrollables.forEach(s => s.scrollBy({ top: topDelta, behavior: 'smooth' }));
 }
 
 /**
  * Executes a single action command
  */
-export async function executeAction(
-  cmd: ActionCommand,
-  domElementsMap?: Array<{ id: number; selector: string }>
-): Promise<ExecutionResult> {
+export async function executeAction(cmd, domElementsMap) {
   const t0 = Date.now();
   console.log('[ActionExecutor] Executing command:', cmd);
 
@@ -190,7 +210,7 @@ export async function executeAction(
           return { success: false, action: 'click', error: `Target element not found: ${cmd.targetSelector || cmd.targetId}`, timestamp: t0 };
         }
         await simulateClick(target);
-        return { success: true, action: 'click', message: `Clicked ${target.tagName.toLowerCase()} "${target.innerText?.slice(0, 20)}"`, timestamp: t0 };
+        return { success: true, action: 'click', message: `Clicked ${target.tagName.toLowerCase()}`, timestamp: t0 };
       }
 
       case 'type': {
@@ -203,18 +223,14 @@ export async function executeAction(
       }
 
       case 'scroll': {
-        const amount = cmd.amount || 400;
-        let topDelta = cmd.direction === 'up' ? -amount : amount;
-        if (cmd.direction === 'top') topDelta = -window.scrollY;
-        if (cmd.direction === 'bottom') topDelta = document.body.scrollHeight;
-
-        window.scrollBy({ top: topDelta, behavior: 'smooth' });
-        await new Promise((r) => setTimeout(r, 400));
+        const amount = cmd.amount || 450;
+        performScroll(amount, cmd.direction || 'down');
+        await new Promise((r) => setTimeout(r, 450));
         return { success: true, action: 'scroll', message: `Scrolled ${cmd.direction || 'down'} ${amount}px`, timestamp: t0 };
       }
 
       case 'select': {
-        const target = findTargetElement(cmd, domElementsMap) as HTMLSelectElement;
+        const target = findTargetElement(cmd, domElementsMap);
         if (!target || target.tagName.toLowerCase() !== 'select') {
           return { success: false, action: 'select', error: `Select element not found`, timestamp: t0 };
         }
@@ -229,7 +245,7 @@ export async function executeAction(
         if (!target) {
           return { success: false, action: 'hover', error: `Target element not found`, timestamp: t0 };
         }
-        await highlightElement(target, 800);
+        await highlightElement(target, 600);
         target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
         target.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
         return { success: true, action: 'hover', message: `Hovered over element`, timestamp: t0 };
@@ -250,9 +266,9 @@ export async function executeAction(
       }
 
       default:
-        return { success: false, action: (cmd as any).action, error: `Unknown action type`, timestamp: t0 };
+        return { success: false, action: cmd.action, error: `Unknown action type`, timestamp: t0 };
     }
-  } catch (err: any) {
+  } catch (err) {
     return { success: false, action: cmd.action, error: err?.message || String(err), timestamp: t0 };
   }
 }

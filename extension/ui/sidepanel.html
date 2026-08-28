@@ -66,9 +66,22 @@
 
           <!-- Quick Scenario Chips -->
           <div class="chips-row">
-            <button class="chip-btn" data-prompt="Fill the demo KYC form automatically while protecting sensitive PII">📝 Fill KYC Form</button>
-            <button class="chip-btn" data-prompt="Review medical portal and summarize prescription without leaking health records">🏥 Medical Portal</button>
-            <button class="chip-btn" data-prompt="Proceed through secure checkout masking credit card and CVV">💳 Secure Checkout</button>
+            <button class="chip-btn" data-prompt="Autonomously fill all form fields with realistic demo data, check required consent boxes, and submit">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+              Auto-Fill All Fields
+            </button>
+            <button class="chip-btn" data-prompt="Fill the demo KYC form automatically with citizen data and check consent box">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              Fill KYC Form
+            </button>
+            <button class="chip-btn" data-prompt="Review medical portal, summarize lab results, and download health record PDF">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+              Medical Portal
+            </button>
+            <button class="chip-btn" data-prompt="Proceed through secure checkout filling shipping details, masking payment, and placing order">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              Secure Checkout
+            </button>
           </div>
 
           <div class="action-buttons-row">
@@ -120,7 +133,9 @@
 
           <div id="action-list-container" class="action-list">
             <div class="empty-state">
-              <div class="empty-icon">🛡️</div>
+              <div class="empty-icon">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              </div>
               <p class="empty-text">No active task. Click "Scan, Redact & Assist" to start the privacy-preserving vision pipeline.</p>
             </div>
           </div>
@@ -260,6 +275,6 @@
     </main>
   </div>
 
-  <script type="module" src="sidepanel.js"></script>
+  <script src="sidepanel.js"></script>
 </body>
 </html>

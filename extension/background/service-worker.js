@@ -37,16 +37,20 @@ let currentSession = {
  * Ensures the offscreen document is created
  */
 async function ensureOffscreenDocument() {
-  const existingContexts = await chrome.runtime.getContexts({
-    contextTypes: ['OFFSCREEN_DOCUMENT'],
-    documentUrls: [chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)]
-  });
-
-  if (existingContexts.length > 0) return;
+  if (chrome.offscreen.hasDocument) {
+    const hasDoc = await chrome.offscreen.hasDocument();
+    if (hasDoc) return;
+  } else {
+    const existingContexts = await chrome.runtime.getContexts({
+      contextTypes: ['OFFSCREEN_DOCUMENT'],
+      documentUrls: [chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH)]
+    });
+    if (existingContexts.length > 0) return;
+  }
 
   await chrome.offscreen.createDocument({
     url: OFFSCREEN_DOCUMENT_PATH,
-    reasons: ['DOM_SCRAPING', 'USER_MEDIA', 'BLOBS'],
+    reasons: ['DOM_SCRAPING', 'BLOBS'],
     justification: 'Perform client-side canvas-based visual redaction and image manipulation'
   });
 }
@@ -71,6 +75,27 @@ async function captureActiveTab(tabId, windowId) {
 chrome.sidePanel
   ?.setPanelBehavior({ openPanelOnActionClick: true })
   .catch((err) => console.warn('Sidepanel behavior error:', err));
+
+/**
+ * Sends a message to a tab, automatically injecting the content script bundle if missing
+ */
+async function sendMessageToTab(tabId, message) {
+  try {
+    return await chrome.tabs.sendMessage(tabId, message);
+  } catch (err) {
+    console.warn(`[ServiceWorker] Direct message to tab ${tabId} failed (${err.message}). Injecting content bundle...`);
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ['content/bundle.js']
+      });
+      await new Promise(r => setTimeout(r, 120));
+      return await chrome.tabs.sendMessage(tabId, message);
+    } catch (injectErr) {
+      throw new Error(`Unable to communicate with page. Please refresh the page tab. (${injectErr.message})`);
+    }
+  }
+}
 
 /**
  * Runs the end-to-end vision agent analysis and redaction cycle
@@ -101,7 +126,7 @@ async function runVisionAgentCycle(taskIntent = '') {
     notifyUI();
 
     const tPii0 = performance.now();
-    const scanResponse = await chrome.tabs.sendMessage(activeTab.id, { action: 'SCAN_DOM_PII' });
+    const scanResponse = await sendMessageToTab(activeTab.id, { action: 'SCAN_DOM_PII' });
     if (!scanResponse || !scanResponse.success) {
       throw new Error(scanResponse?.error || 'Failed to scan DOM for PII');
     }
@@ -111,22 +136,35 @@ async function runVisionAgentCycle(taskIntent = '') {
 
     // 5. Send to Offscreen Canvas for Irreversible Visual Redaction + Set-of-Mark Annotations
     const tRed0 = performance.now();
-    const offscreenResponse = await chrome.runtime.sendMessage({
-      target: 'offscreen',
-      action: 'PROCESS_SCREENSHOT_REDACTION',
-      payload: {
-        rawScreenshotUrl: rawScreenshotDataUrl,
-        layer1Detections: pii.layer1 || [],
-        layer2Detections: pii.layer2 || [],
-        layer3Detections: [], // NER layer
-        layer4Detections: [], // Face layer
-        somElements: domContext.elements || [],
-        viewport
+    let offscreenResponse = null;
+    let offscreenError = null;
+
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        offscreenResponse = await chrome.runtime.sendMessage({
+          target: 'offscreen',
+          action: 'PROCESS_SCREENSHOT_REDACTION',
+          payload: {
+            rawScreenshotUrl: rawScreenshotDataUrl,
+            layer1Detections: pii.layer1 || [],
+            layer2Detections: pii.layer2 || [],
+            layer3Detections: [], // NER layer
+            layer4Detections: [], // Face layer
+            somElements: domContext.elements || [],
+            viewport
+          }
+        });
+        if (offscreenResponse) break;
+      } catch (err) {
+        offscreenError = err;
+        console.warn(`[ServiceWorker] Offscreen communication attempt ${attempt + 1} error:`, err);
+        await new Promise(r => setTimeout(r, 120));
       }
-    });
+    }
 
     if (!offscreenResponse || !offscreenResponse.success) {
-      throw new Error(offscreenResponse?.error || 'Offscreen redaction failed');
+      const errDetail = offscreenResponse?.error || offscreenError?.message || 'Offscreen canvas module error';
+      throw new Error(`Offscreen redaction failed: ${errDetail}`);
     }
 
     currentSession.metrics.redactionTimeMs = Math.round(performance.now() - tRed0);
@@ -153,11 +191,16 @@ async function runVisionAgentCycle(taskIntent = '') {
       viewport
     };
 
-    const serverRes = await fetch(`${currentSession.serverUrl}/api/analyze`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
+    let serverRes;
+    try {
+      serverRes = await fetch(`${currentSession.serverUrl}/api/analyze`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    } catch (netErr) {
+      throw new Error(`Cannot reach VLM Server at ${currentSession.serverUrl}. Please start server (python -m server.main). (${netErr.message})`);
+    }
 
     if (!serverRes.ok) {
       throw new Error(`Server returned error ${serverRes.status}: ${await serverRes.text()}`);
@@ -233,7 +276,7 @@ async function executeSingleAction(actionId, tabId) {
       targetTabId = activeTab?.id;
     }
 
-    const execRes = await chrome.tabs.sendMessage(targetTabId, {
+    const execRes = await sendMessageToTab(targetTabId, {
       action: 'EXECUTE_ACTION',
       payload: { command: act }
     });

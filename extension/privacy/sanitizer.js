@@ -5,31 +5,11 @@
  * applies safety margins, and generates the redaction manifest.
  */
 
-export interface BoundingBox {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-export interface DetectedEntity {
-  id: string;
-  type: string;
-  category: string;
-  severity: 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
-  confidence: number;
-  layer: 'LAYER_1_DOM' | 'LAYER_2_REGEX' | 'LAYER_3_NER' | 'LAYER_4_FACE';
-  bbox: BoundingBox;
-  badgeText: string;
-  badgeColor: string;
-  previewMasked?: string;
-  elementSelector?: string;
-}
-
 /**
  * Calculates the Intersection over Union (IoU) of two bounding boxes.
  */
-export function calculateIoU(boxA: BoundingBox, boxB: BoundingBox): number {
+function calculateIoU(boxA, boxB) {
+  if (!boxA || !boxB) return 0;
   const xA = Math.max(boxA.x, boxB.x);
   const yA = Math.max(boxA.y, boxB.y);
   const xB = Math.min(boxA.x + boxA.width, boxB.x + boxB.width);
@@ -51,7 +31,8 @@ export function calculateIoU(boxA: BoundingBox, boxB: BoundingBox): number {
 /**
  * Checks if boxA is largely contained within boxB or vice-versa
  */
-export function isContainedOrOverlapping(boxA: BoundingBox, boxB: BoundingBox, threshold = 0.25): boolean {
+function isContainedOrOverlapping(boxA, boxB, threshold = 0.25) {
+  if (!boxA || !boxB) return false;
   const xA = Math.max(boxA.x, boxB.x);
   const yA = Math.max(boxA.y, boxB.y);
   const xB = Math.min(boxA.x + boxA.width, boxB.x + boxB.width);
@@ -73,7 +54,7 @@ export function isContainedOrOverlapping(boxA: BoundingBox, boxB: BoundingBox, t
 /**
  * Merges two bounding boxes into a single enclosing bounding box.
  */
-export function mergeBoxes(boxA: BoundingBox, boxB: BoundingBox): BoundingBox {
+function mergeBoxes(boxA, boxB) {
   const minX = Math.min(boxA.x, boxB.x);
   const minY = Math.min(boxA.y, boxB.y);
   const maxX = Math.max(boxA.x + boxA.width, boxB.x + boxB.width);
@@ -90,12 +71,12 @@ export function mergeBoxes(boxA: BoundingBox, boxB: BoundingBox): BoundingBox {
 /**
  * Adds safe margin padding around a bounding box without going out of viewport bounds.
  */
-export function applyPadding(
-  bbox: BoundingBox,
+function applyPadding(
+  bbox,
   padding = 6,
   maxWidth = 3840,
   maxHeight = 2160
-): BoundingBox {
+) {
   const x = Math.max(0, bbox.x - padding);
   const y = Math.max(0, bbox.y - padding);
   const right = Math.min(maxWidth, bbox.x + bbox.width + padding);
@@ -112,32 +93,25 @@ export function applyPadding(
 /**
  * Fuse multi-layer detections into a clean, non-redundant list of redacted regions.
  */
-export function fuseDetections(
-  layer1Detections: DetectedEntity[] = [],
-  layer2Detections: DetectedEntity[] = [],
-  layer3Detections: DetectedEntity[] = [],
-  layer4Detections: DetectedEntity[] = [],
+function fuseDetections(
+  layer1Detections = [],
+  layer2Detections = [],
+  layer3Detections = [],
+  layer4Detections = [],
   viewport = { width: 1920, height: 1080 }
-): {
-  redactionRegions: DetectedEntity[];
-  metrics: {
-    totalDetected: number;
-    fusedCount: number;
-    layerCounts: Record<string, number>;
-  };
-} {
+) {
   const allDetections = [
-    ...layer1Detections,
-    ...layer2Detections,
-    ...layer3Detections,
-    ...layer4Detections
+    ...(layer1Detections || []),
+    ...(layer2Detections || []),
+    ...(layer3Detections || []),
+    ...(layer4Detections || [])
   ];
 
   const layerCounts = {
-    LAYER_1_DOM: layer1Detections.length,
-    LAYER_2_REGEX: layer2Detections.length,
-    LAYER_3_NER: layer3Detections.length,
-    LAYER_4_FACE: layer4Detections.length
+    LAYER_1_DOM: (layer1Detections || []).length,
+    LAYER_2_REGEX: (layer2Detections || []).length,
+    LAYER_3_NER: (layer3Detections || []).length,
+    LAYER_4_FACE: (layer4Detections || []).length
   };
 
   if (allDetections.length === 0) {
@@ -151,8 +125,7 @@ export function fuseDetections(
     };
   }
 
-  // Sort by severity (CRITICAL > HIGH > MEDIUM > LOW) and layer priority
-  const severityRank: Record<string, number> = {
+  const severityRank = {
     CRITICAL: 4,
     HIGH: 3,
     MEDIUM: 2,
@@ -162,11 +135,11 @@ export function fuseDetections(
   const sorted = [...allDetections].sort((a, b) => {
     const sDiff = (severityRank[b.severity] || 0) - (severityRank[a.severity] || 0);
     if (sDiff !== 0) return sDiff;
-    return b.confidence - a.confidence;
+    return (b.confidence || 0.9) - (a.confidence || 0.9);
   });
 
-  const merged: DetectedEntity[] = [];
-  const visited = new Set<number>();
+  const merged = [];
+  const visited = new Set();
 
   for (let i = 0; i < sorted.length; i++) {
     if (visited.has(i)) continue;
@@ -182,10 +155,8 @@ export function fuseDetections(
       const isOverlap = isContainedOrOverlapping(current.bbox, other.bbox, 0.2);
 
       if (iou > 0.3 || isOverlap) {
-        // Merge bounding boxes
         current.bbox = mergeBoxes(current.bbox, other.bbox);
-        current.confidence = Math.max(current.confidence, other.confidence);
-        // Retain highest severity
+        current.confidence = Math.max(current.confidence || 0.9, other.confidence || 0.9);
         if ((severityRank[other.severity] || 0) > (severityRank[current.severity] || 0)) {
           current.severity = other.severity;
           current.type = other.type;
@@ -196,8 +167,7 @@ export function fuseDetections(
       }
     }
 
-    // Apply safety padding to merged box
-    current.bbox = applyPadding(current.bbox, 5, viewport.width, viewport.height);
+    current.bbox = applyPadding(current.bbox, 5, viewport.width || 1920, viewport.height || 1080);
     merged.push(current);
   }
 
@@ -209,4 +179,12 @@ export function fuseDetections(
       layerCounts
     }
   };
+}
+
+if (typeof window !== 'undefined') {
+  window.calculateIoU = calculateIoU;
+  window.isContainedOrOverlapping = isContainedOrOverlapping;
+  window.mergeBoxes = mergeBoxes;
+  window.applyPadding = applyPadding;
+  window.fuseDetections = fuseDetections;
 }
